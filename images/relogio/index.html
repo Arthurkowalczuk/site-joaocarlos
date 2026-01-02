@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Relógio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background-color: #000000;
+            color: #fafafa;
+            height: 100vh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior: none;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background: linear-gradient(to bottom, #000000 0%, #0a0a0a 100%);
+        }
+
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-bottom: 100px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .page-content {
+            padding: 20px 16px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            padding-top: 8px;
+        }
+
+        .page-header h1 {
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .btn-icon {
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            border: none;
+            background: transparent;
+            color: #FF9F0A;
+            cursor: pointer;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .btn-icon:active {
+            background: rgba(255, 159, 10, 0.15);
+            transform: scale(0.92);
+        }
+
+        .btn-icon svg {
+            width: 26px;
+            height: 26px;
+        }
+
+        /* Cards */
+        .card {
+            background: linear-gradient(135deg, #1c1c1e 0%, #151515 100%);
+            border: 0.5px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(28, 28, 30, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 0.5px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 8px 24px 8px;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 20px;
+            min-width: 70px;
+            background: none;
+            border: none;
+            color: #8e8e93;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 12px;
+        }
+
+        .nav-btn:active {
+            background: rgba(255, 255, 255, 0.05);
+            transform: scale(0.95);
+        }
+
+        .nav-btn.active {
+            color: #FF9F0A;
+        }
+
+        .nav-btn svg {
+            width: 28px;
+            height: 28px;
+            margin-bottom: 4px;
+        }
+
+        .nav-btn span {
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        /* World Clock */
+        .city-card {
+            position: relative;
+            overflow: hidden;
+            touch-action: pan-y;
+            user-select: none;
+        }
+
+        .city-card:active .city-content {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .delete-city {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            background: linear-gradient(to left, #ff3b30 0%, #ff1919 100%);
+            border: none;
+            color: white;
+            width: 90px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1;
+            font-weight: 600;
+        }
+
+        .city-card.show-delete .delete-city {
+            transform: translateX(0);
+        }
+
+        .city-card.show-delete .city-content {
+            transform: translateX(-90px);
+        }
+
+        .city-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: linear-gradient(135deg, #1c1c1e 0%, #151515 100%);
+            position: relative;
+            z-index: 2;
+        }
+
+        .city-info .time-diff {
+            color: #8e8e93;
+            font-size: 15px;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .city-info .city-name {
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .city-time {
+            font-size: 56px;
+            font-weight: 200;
+            letter-spacing: -2px;
+            color: #ffffff;
+        }
+
+        /* Alarm */
+        .alarm-card {
+            position: relative;
+            overflow: hidden;
+            touch-action: pan-y;
+            user-select: none;
+        }
+
+        .alarm-card:active .alarm-content {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .delete-alarm {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            background: linear-gradient(to right, #ff3b30 0%, #ff1919 100%);
+            border: none;
+            color: white;
+            width: 90px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1;
+            font-weight: 600;
+        }
+
+        .alarm-card.show-delete .delete-alarm {
+            transform: translateX(0);
+        }
+
+        .alarm-card.show-delete .alarm-content {
+            transform: translateX(90px);
+        }
+
+        .alarm-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: linear-gradient(135deg, #1c1c1e 0%, #151515 100%);
+            position: relative;
+            z-index: 2;
+        }
+
+        .alarm-info {
+            flex: 1;
+        }
+
+        .alarm-time {
+            font-size: 56px;
+            font-weight: 200;
+            letter-spacing: -2px;
+            margin-bottom: 4px;
+            color: #ffffff;
+        }
+
+        .alarm-time.disabled {
+            color: #3a3a3c;
+        }
+
+        .alarm-label {
+            font-size: 18px;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+
+        .alarm-label.disabled {
+            color: #3a3a3c;
+        }
+
+        .alarm-days {
+            font-size: 14px;
+            color: #8e8e93;
+            font-weight: 400;
+        }
+
+        .alarm-days.disabled {
+            color: #2c2c2e;
+        }
+
+        /* Switch - iOS Style */
+        .switch {
+            position: relative;
+            width: 51px;
+            height: 31px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #39393d;
+            transition: .3s;
+            border-radius: 31px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 27px;
+            width: 27px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        input:checked + .slider {
+            background-color: #34c759;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Stopwatch */
+        .stopwatch-display {
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .stopwatch-time {
+            font-size: 88px;
+            font-weight: 200;
+            letter-spacing: -4px;
+            margin-bottom: 48px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stopwatch-controls {
+            display: flex;
+            justify-content: center;
+            gap: 60px;
+            margin-bottom: 40px;
+        }
+
+        .btn-round {
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            border: none;
+            font-size: 17px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-round.primary {
+            background: #34c759;
+            color: #fff;
+        }
+
+        .btn-round.primary.stop {
+            background: #ff3b30;
+        }
+
+        .btn-round.secondary {
+            background: #2c2c2e;
+            color: #fff;
+        }
+
+        .btn-round:active {
+            transform: scale(0.92);
+        }
+
+        .laps-list {
+            max-height: 280px;
+            overflow-y: auto;
+            margin: 0 20px;
+            border-top: 0.5px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .lap-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 16px 8px;
+            border-bottom: 0.5px solid rgba(255, 255, 255, 0.1);
+            font-size: 17px;
+        }
+
+        .lap-item:first-child {
+            color: #ffffff;
+            font-weight: 500;
+        }
+
+        .lap-item span:first-child {
+            color: #8e8e93;
+        }
+
+        /* Timer */
+        .timer-display {
+            text-align: center;
+            padding: 32px 0;
+        }
+
+        .timer-circle {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            margin: 0 auto 32px;
+        }
+
+        .timer-circle svg {
+            transform: rotate(-90deg);
+            filter: drop-shadow(0 4px 12px rgba(255, 159, 10, 0.2));
+        }
+
+        .timer-circle circle {
+            fill: none;
+            stroke-width: 5;
+        }
+
+        .timer-circle .bg {
+            stroke: #2c2c2e;
+        }
+
+        .timer-circle .progress {
+            stroke: #FF9F0A;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.1s linear;
+        }
+
+        .timer-time {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 72px;
+            font-weight: 200;
+            letter-spacing: -2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-presets {
+            display: flex;
+            gap: 10px;
+            margin-top: 24px;
+            overflow-x: auto;
+            justify-content: center;
+            padding: 0 16px 16px 16px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .timer-presets::-webkit-scrollbar {
+            display: none;
+        }
+
+        .preset-btn {
+            padding: 10px 20px;
+            border-radius: 24px;
+            border: none;
+            background: #2c2c2e;
+            color: #fff;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+            font-size: 16px;
+            font-weight: 500;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .preset-btn:active {
+            transform: scale(0.92);
+            background: #3a3a3c;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .modal.show {
+            display: flex;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1c1c1e 0%, #151515 100%);
+            border-radius: 24px;
+            padding: 28px;
+            width: 90%;
+            max-width: 400px;
+            animation: slideUp 0.3s ease-out;
+            border: 0.5px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .modal-header h2 {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .btn-close {
+            background: none;
+            border: none;
+            color: #FF9F0A;
+            font-size: 17px;
+            cursor: pointer;
+            font-weight: 500;
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        .btn-close:active {
+            background: rgba(255, 159, 10, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #8e8e93;
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 14px 16px;
+            background: #2c2c2e;
+            border: 0.5px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 17px;
+            transition: all 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #FF9F0A;
+            background: #3a3a3c;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: #FF9F0A;
+            border: none;
+            border-radius: 14px;
+            color: #000;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(255, 159, 10, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.96);
+            background: #e68900;
+        }
+
+        .days-selector {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .day-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: none;
+            background: #2c2c2e;
+            color: #8e8e93;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .day-btn:active {
+            transform: scale(0.9);
+        }
+
+        .day-btn.active {
+            background: #FF9F0A;
+            color: #000;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #8e8e93;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .empty-state h3 {
+            font-size: 22px;
+            margin-bottom: 8px;
+            color: #ffffff;
+        }
+
+        .empty-state p {
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        /* Help tab special styles */
+        .help-card {
+            margin-bottom: 16px;
+            animation: slideUp 0.4s ease-out;
+        }
+
+        .help-card:nth-child(2) { animation-delay: 0.1s; }
+        .help-card:nth-child(3) { animation-delay: 0.2s; }
+        .help-card:nth-child(4) { animation-delay: 0.3s; }
+
+        .emergency-btn {
+            display: block;
+            background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%);
+            color: #ff3b30;
+            padding: 18px;
+            border-radius: 14px;
+            text-align: center;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 19px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 12px rgba(255, 59, 48, 0.2);
+            transition: all 0.2s;
+        }
+
+        .emergency-btn:active {
+            transform: scale(0.96);
+        }
+
+        .support-item {
+            margin-bottom: 14px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border: 0.5px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .support-item-title {
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 17px;
+        }
+
+        .support-item-desc {
+            font-size: 14px;
+            color: #8e8e93;
+            margin-bottom: 10px;
+        }
+
+        .support-link {
+            color: #FF9F0A;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 16px;
+        }
+
+        /* Vibration feedback simulation */
+        @keyframes vibrate {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-2px); }
+            75% { transform: translateX(2px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="content-area" id="content">
+            <!-- Content will be rendered here -->
+        </div>
+
+        <div class="bottom-nav">
+            <button class="nav-btn active" data-tab="world">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span>Relógio</span>
+            </button>
+            <button class="nav-btn" data-tab="alarm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="12" cy="13" r="8"></circle>
+                    <path d="M12 9v4l2 2"></path>
+                    <path d="M5 3L2 6"></path>
+                    <path d="M22 6l-3-3"></path>
+                </svg>
+                <span>Alarme</span>
+            </button>
+            <button class="nav-btn" data-tab="stopwatch">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="12" cy="13" r="8"></circle>
+                    <path d="M12 9v4"></path>
+                    <path d="M12 5V3"></path>
+                    <path d="M10 3h4"></path>
+                </svg>
+                <span>Cronômetro</span>
+            </button>
+            <button class="nav-btn" data-tab="timer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 6v6l4 2"></path>
+                </svg>
+                <span>Timer</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal for adding city -->
+    <div class="modal" id="cityModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Adicionar Cidade</h2>
+                <button class="btn-close" onclick="closeCityModal()">Cancelar</button>
+            </div>
+            <form onsubmit="addCity(event)">
+                <div class="form-group">
+                    <label>Nome da Cidade</label>
+                    <input type="text" id="cityName" placeholder="Ex: Paris" required>
+                </div>
+                <div class="form-group">
+                    <label>Fuso Horário</label>
+                    <select id="cityTimezone" required>
+                        <option value="-12">UTC-12:00</option>
+                        <option value="-11">UTC-11:00</option>
+                        <option value="-10">UTC-10:00</option>
+                        <option value="-9">UTC-09:00</option>
+                        <option value="-8">UTC-08:00</option>
+                        <option value="-7">UTC-07:00</option>
+                        <option value="-6">UTC-06:00</option>
+                        <option value="-5">UTC-05:00</option>
+                        <option value="-4">UTC-04:00</option>
+                        <option value="-3" selected>UTC-03:00</option>
+                        <option value="-2">UTC-02:00</option>
+                        <option value="-1">UTC-01:00</option>
+                        <option value="0">UTC+00:00</option>
+                        <option value="1">UTC+01:00</option>
+                        <option value="2">UTC+02:00</option>
+                        <option value="3">UTC+03:00</option>
+                        <option value="4">UTC+04:00</option>
+                        <option value="5">UTC+05:00</option>
+                        <option value="6">UTC+06:00</option>
+                        <option value="7">UTC+07:00</option>
+                        <option value="8">UTC+08:00</option>
+                        <option value="9">UTC+09:00</option>
+                        <option value="10">UTC+10:00</option>
+                        <option value="11">UTC+11:00</option>
+                        <option value="12">UTC+12:00</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">Adicionar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal for adding alarm -->
+    <div class="modal" id="alarmModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Adicionar Alarme</h2>
+                <button class="btn-close" onclick="closeAlarmModal()">Cancelar</button>
+            </div>
+            <form onsubmit="addAlarm(event)">
+                <div class="form-group">
+                    <label>Horário</label>
+                    <input type="time" id="alarmTime" required>
+                </div>
+                <div class="form-group">
+                    <label>Nome</label>
+                    <input type="text" id="alarmLabel" placeholder="Acordar" required>
+                </div>
+                <div class="form-group">
+                    <label>Repetir</label>
+                    <div class="days-selector">
+                        <button type="button" class="day-btn" data-day="Dom">D</button>
+                        <button type="button" class="day-btn" data-day="Seg">S</button>
+                        <button type="button" class="day-btn" data-day="Ter">T</button>
+                        <button type="button" class="day-btn" data-day="Qua">Q</button>
+                        <button type="button" class="day-btn" data-day="Qui">Q</button>
+                        <button type="button" class="day-btn" data-day="Sex">S</button>
+                        <button type="button" class="day-btn" data-day="Sáb">S</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">Adicionar</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Data
+        let cities = [
+            { name: "São Paulo", timezone: "America/Sao_Paulo", offset: -3 },
+            { name: "Nova York", timezone: "America/New_York", offset: -5 },
+            { name: "Londres", timezone: "Europe/London", offset: 0 },
+            { name: "Tóquio", timezone: "Asia/Tokyo", offset: 9 }
+        ];
+
+        let alarms = [
+            { id: "1", time: "07:00", label: "Acordar", enabled: true, days: ["Seg", "Ter", "Qua", "Qui", "Sex"] },
+            { id: "2", time: "22:00", label: "Dormir", enabled: false, days: ["Todos os dias"] }
+        ];
+
+        let stopwatchRunning = false;
+        let stopwatchTime = 0;
+        let stopwatchInterval = null;
+        let laps = [];
+
+        let timerRunning = false;
+        let timerTime = 0;
+        let timerTotal = 0;
+        let timerInterval = null;
+
+        let selectedDays = [];
+
+        // Navigation
+        const navButtons = document.querySelectorAll('.nav-btn');
+        navButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.tab;
+                navButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderTab(tab);
+                vibrateDevice(10);
+            });
+        });
+
+        // Haptic feedback simulation
+        function vibrateDevice(duration = 10) {
+            if ('vibrate' in navigator) {
+                navigator.vibrate(duration);
+            }
+        }
+
+        // Render functions
+        function renderTab(tab) {
+            // Clear all intervals
+            if (worldClockInterval) clearInterval(worldClockInterval);
+            if (stopwatchInterval && !stopwatchRunning) clearInterval(stopwatchInterval);
+            if (timerInterval && !timerRunning) clearInterval(timerInterval);
+            
+            const content = document.getElementById('content');
+            
+            switch(tab) {
+                case 'world':
+                    renderWorldClock();
+                    startWorldClockTimer();
+                    break;
+                case 'alarm':
+                    renderAlarm();
+                    break;
+                case 'stopwatch':
+                    renderStopwatch();
+                    break;
+                case 'timer':
+                    renderTimer();
+                    break;
+            }
+        }
+
+        // World Clock
+        let worldClockInterval = null;
+
+        function renderWorldClock() {
+            const content = document.getElementById('content');
+            const citiesHTML = cities.map((city, index) => {
+                const time = getTimeForTimezone(city.offset);
+                const timeDiff = getTimeDiff(city.offset);
+                const hoursDiff = Math.abs(city.offset - (-new Date().getTimezoneOffset() / 60));
+                
+                return `
+                    <div class="card city-card" data-index="${index}">
+                        ${index > 3 ? `
+                            <button class="delete-city" onclick="deleteCity(${index})">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="28" height="28">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                                <div style="font-size: 13px; margin-top: 4px;">Deletar</div>
+                            </button>
+                        ` : ''}
+                        <div class="city-content">
+                            <div class="city-info">
+                                <div class="time-diff">${timeDiff}, ${hoursDiff}HR</div>
+                                <div class="city-name">${city.name}</div>
+                            </div>
+                            <div class="city-time">${formatTime(time)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            content.innerHTML = `
+                <div class="page-content">
+                    <div class="page-header">
+                        <h1>Relógio Mundial</h1>
+                        <button class="btn-icon" onclick="openCityModal()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    ${citiesHTML}
+                </div>
+            `;
+            
+            addSwipeListeners();
+        }
+
+        function startWorldClockTimer() {
+            if (worldClockInterval) clearInterval(worldClockInterval);
+            worldClockInterval = setInterval(() => {
+                updateWorldClockTimes();
+            }, 1000);
+        }
+
+        function updateWorldClockTimes() {
+            const cityCards = document.querySelectorAll('.city-card');
+            cityCards.forEach((card, index) => {
+                if (cities[index]) {
+                    const time = getTimeForTimezone(cities[index].offset);
+                    const timeElement = card.querySelector('.city-time');
+                    if (timeElement) {
+                        timeElement.textContent = formatTime(time);
+                    }
+                }
+            });
+        }
+
+        function getTimeForTimezone(offset) {
+            const now = new Date();
+            const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+            return new Date(utc + 3600000 * offset);
+        }
+
+        function formatTime(date) {
+            return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function getTimeDiff(offset) {
+            const localOffset = -new Date().getTimezoneOffset() / 60;
+            const diff = offset - localOffset;
+            if (diff === 0) return "Hoje";
+            if (diff > 0) return `Amanhã`;
+            return `Ontem`;
+        }
+
+        function openCityModal() {
+            document.getElementById('cityModal').classList.add('show');
+            vibrateDevice(10);
+        }
+
+        function closeCityModal() {
+            document.getElementById('cityModal').classList.remove('show');
+            document.getElementById('cityName').value = '';
+            document.getElementById('cityTimezone').value = '-3';
+        }
+
+        function addCity(event) {
+            event.preventDefault();
+            const name = document.getElementById('cityName').value;
+            const offset = parseInt(document.getElementById('cityTimezone').value);
+            
+            cities.push({
+                name: name,
+                timezone: `UTC${offset >= 0 ? '+' : ''}${offset}`,
+                offset: offset
+            });
+            
+            vibrateDevice(20);
+            closeCityModal();
+            renderWorldClock();
+            startWorldClockTimer();
+        }
+
+        function deleteCity(index) {
+            vibrateDevice(30);
+            if (confirm(`Remover ${cities[index].name}?`)) {
+                cities.splice(index, 1);
+                renderWorldClock();
+                startWorldClockTimer();
+            }
+        }
+
+        // Alarm
+        function renderAlarm() {
+            const content = document.getElementById('content');
+            const alarmsHTML = alarms.map(alarm => `
+                <div class="card alarm-card" data-id="${alarm.id}">
+                    <button class="delete-alarm" onclick="deleteAlarm('${alarm.id}')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="28" height="28">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                        <div style="font-size: 13px; margin-top: 4px;">Deletar</div>
+                    </button>
+                    <div class="alarm-content">
+                        <div class="alarm-info">
+                            <div class="alarm-time ${alarm.enabled ? '' : 'disabled'}">${alarm.time}</div>
+                            <div class="alarm-label ${alarm.enabled ? '' : 'disabled'}">${alarm.label}</div>
+                            <div class="alarm-days ${alarm.enabled ? '' : 'disabled'}">${alarm.days.join(', ')}</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" ${alarm.enabled ? 'checked' : ''} onchange="toggleAlarm('${alarm.id}')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            `).join('');
+
+            content.innerHTML = `
+                <div class="page-content">
+                    <div class="page-header">
+                        <h1>Alarme</h1>
+                        <button class="btn-icon" onclick="openAlarmModal()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    ${alarmsHTML}
+                </div>
+            `;
+            
+            addSwipeListeners();
+        }
+
+        function toggleAlarm(id) {
+            alarms = alarms.map(alarm => 
+                alarm.id === id ? { ...alarm, enabled: !alarm.enabled } : alarm
+            );
+            vibrateDevice(15);
+            renderAlarm();
+        }
+
+        function deleteAlarm(id) {
+            const alarm = alarms.find(a => a.id === id);
+            vibrateDevice(30);
+            if (confirm(`Remover alarme ${alarm.label}?`)) {
+                alarms = alarms.filter(a => a.id !== id);
+                renderAlarm();
+            }
+        }
+
+        function openAlarmModal() {
+            selectedDays = [];
+            document.getElementById('alarmModal').classList.add('show');
+            vibrateDevice(10);
+            
+            const dayButtons = document.querySelectorAll('.day-btn');
+            dayButtons.forEach(btn => {
+                btn.classList.remove('active');
+                btn.onclick = function() {
+                    const day = this.dataset.day;
+                    vibrateDevice(10);
+                    if (selectedDays.includes(day)) {
+                        selectedDays = selectedDays.filter(d => d !== day);
+                        this.classList.remove('active');
+                    } else {
+                        selectedDays.push(day);
+                        this.classList.add('active');
+                    }
+                };
+            });
+        }
+
+        function closeAlarmModal() {
+            document.getElementById('alarmModal').classList.remove('show');
+            document.getElementById('alarmTime').value = '';
+            document.getElementById('alarmLabel').value = '';
+            selectedDays = [];
+        }
+
+        function addAlarm(event) {
+            event.preventDefault();
+            const time = document.getElementById('alarmTime').value;
+            const label = document.getElementById('alarmLabel').value;
+            const days = selectedDays.length > 0 ? selectedDays : ['Todos os dias'];
+            
+            // Código secreto para aba de ajuda: 01:08
+            if (time === '01:08') {
+                vibrateDevice(50);
+                closeAlarmModal();
+                renderHelpTab();
+                return;
+            }
+            
+            alarms.push({
+                id: Date.now().toString(),
+                time: time,
+                label: label,
+                enabled: true,
+                days: days
+            });
+            
+            vibrateDevice(20);
+            closeAlarmModal();
+            renderAlarm();
+        }
+
+        // Stopwatch
+        function renderStopwatch() {
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <div class="page-content">
+                    <div class="stopwatch-display">
+                        <div class="stopwatch-time" id="stopwatchDisplay">${formatStopwatchTime(stopwatchTime)}</div>
+                        <div class="stopwatch-controls">
+                            <button class="btn-round secondary" id="stopwatchReset" onclick="resetStopwatch()">
+                                ${stopwatchRunning ? 'Volta' : (stopwatchTime > 0 ? 'Zerar' : 'Volta')}
+                            </button>
+                            <button class="btn-round primary ${stopwatchRunning ? 'stop' : ''}" id="stopwatchStart" onclick="toggleStopwatch()">
+                                ${stopwatchRunning ? 'Parar' : 'Iniciar'}
+                            </button>
+                        </div>
+                        <div class="laps-list" id="lapsList"></div>
+                    </div>
+                </div>
+            `;
+            
+            renderLaps();
+        }
+
+        function formatStopwatchTime(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            const centiseconds = Math.floor((ms % 1000) / 10);
+            return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${centiseconds.toString().padStart(2, '0')}`;
+        }
+
+        function toggleStopwatch() {
+            vibrateDevice(15);
+            if (stopwatchRunning) {
+                clearInterval(stopwatchInterval);
+                stopwatchRunning = false;
+            } else {
+                const startTime = Date.now() - stopwatchTime;
+                stopwatchInterval = setInterval(() => {
+                    stopwatchTime = Date.now() - startTime;
+                    document.getElementById('stopwatchDisplay').textContent = formatStopwatchTime(stopwatchTime);
+                }, 10);
+                stopwatchRunning = true;
+            }
+            
+            document.getElementById('stopwatchStart').textContent = stopwatchRunning ? 'Parar' : 'Iniciar';
+            document.getElementById('stopwatchStart').className = `btn-round primary ${stopwatchRunning ? 'stop' : ''}`;
+            document.getElementById('stopwatchReset').textContent = stopwatchRunning ? 'Volta' : (stopwatchTime > 0 ? 'Zerar' : 'Volta');
+        }
+
+        function resetStopwatch() {
+            vibrateDevice(15);
+            if (stopwatchRunning) {
+                laps.unshift({ number: laps.length + 1, time: stopwatchTime });
+                renderLaps();
+            } else if (stopwatchTime > 0) {
+                stopwatchTime = 0;
+                laps = [];
+                document.getElementById('stopwatchDisplay').textContent = formatStopwatchTime(0);
+                document.getElementById('stopwatchReset').textContent = 'Volta';
+                renderLaps();
+            }
+        }
+
+        function renderLaps() {
+            const lapsList = document.getElementById('lapsList');
+            if (!lapsList) return;
+            
+            if (laps.length === 0) {
+                lapsList.innerHTML = '';
+                return;
+            }
+            
+            lapsList.innerHTML = laps.map(lap => `
+                <div class="lap-item">
+                    <span>Volta ${lap.number}</span>
+                    <span>${formatStopwatchTime(lap.time)}</span>
+                </div>
+            `).join('');
+        }
+
+        // Timer
+        function renderTimer() {
+            const content = document.getElementById('content');
+            const circumference = 2 * Math.PI * 145;
+            const progress = timerTotal > 0 ? circumference - ((timerTime / timerTotal) * circumference) : circumference;
+            
+            content.innerHTML = `
+                <div class="page-content">
+                    <div class="timer-display">
+                        <div class="timer-circle">
+                            <svg width="300" height="300">
+                                <circle class="bg" cx="150" cy="150" r="145"></circle>
+                                <circle class="progress" cx="150" cy="150" r="145"
+                                    stroke-dasharray="${circumference}"
+                                    stroke-dashoffset="${progress}"></circle>
+                            </svg>
+                            <div class="timer-time" id="timerDisplay">${formatTimerTime(timerTime)}</div>
+                        </div>
+                        
+                        <div class="timer-presets">
+                            <button class="preset-btn" onclick="setTimer(60)">1 min</button>
+                            <button class="preset-btn" onclick="setTimer(180)">3 min</button>
+                            <button class="preset-btn" onclick="setTimer(300)">5 min</button>
+                            <button class="preset-btn" onclick="setTimer(600)">10 min</button>
+                            <button class="preset-btn" onclick="setTimer(900)">15 min</button>
+                            <button class="preset-btn" onclick="setTimer(1800)">30 min</button>
+                            <button class="preset-btn" onclick="setTimer(3600)">1 hora</button>
+                        </div>
+                        
+                        <div class="stopwatch-controls" style="margin-top: 24px;">
+                            ${timerTime > 0 ? `
+                                <button class="btn-round secondary" onclick="cancelTimer()">Cancelar</button>
+                                <button class="btn-round primary ${timerRunning ? 'stop' : ''}" onclick="toggleTimer()">
+                                    ${timerRunning ? 'Pausar' : 'Iniciar'}
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function formatTimerTime(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const mins = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            
+            if (hours > 0) {
+                return `${hours}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function setTimer(seconds) {
+            if (!timerRunning) {
+                vibrateDevice(15);
+                timerTime = seconds;
+                timerTotal = seconds;
+                renderTimer();
+            }
+        }
+
+        function toggleTimer() {
+            if (timerTime === 0) return;
+            
+            vibrateDevice(15);
+            if (timerRunning) {
+                clearInterval(timerInterval);
+                timerRunning = false;
+            } else {
+                timerInterval = setInterval(() => {
+                    timerTime--;
+                    if (timerTime <= 0) {
+                        clearInterval(timerInterval);
+                        timerRunning = false;
+                        vibrateDevice([100, 50, 100, 50, 100]);
+                        alert('⏰ Timer concluído!');
+                        timerTime = 0;
+                        timerTotal = 0;
+                    }
+                    renderTimer();
+                }, 1000);
+                timerRunning = true;
+            }
+            renderTimer();
+        }
+
+        function cancelTimer() {
+            vibrateDevice(15);
+            clearInterval(timerInterval);
+            timerRunning = false;
+            timerTime = 0;
+            timerTotal = 0;
+            renderTimer();
+        }
+
+        // Swipe gesture handler
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let currentCard = null;
+        let isSwiping = false;
+
+        function addSwipeListeners() {
+            const cards = document.querySelectorAll('.city-card, .alarm-card');
+            
+            cards.forEach(card => {
+                card.addEventListener('touchstart', handleTouchStart, { passive: true });
+                card.addEventListener('touchmove', handleTouchMove, { passive: false });
+                card.addEventListener('touchend', handleTouchEnd, { passive: true });
+            });
+        }
+
+        function handleTouchStart(e) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            currentCard = e.currentTarget;
+            isSwiping = false;
+        }
+
+        function handleTouchMove(e) {
+            if (!currentCard) return;
+            
+            const touchX = e.touches[0].clientX;
+            const touchY = e.touches[0].clientY;
+            const diffX = touchX - touchStartX;
+            const diffY = touchY - touchStartY;
+            
+            if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 30) {
+                e.preventDefault();
+                isSwiping = true;
+                
+                const isAlarm = currentCard.classList.contains('alarm-card');
+                const isCity = currentCard.classList.contains('city-card');
+                
+                if (isAlarm && diffX > 60) {
+                    currentCard.classList.add('show-delete');
+                    vibrateDevice(10);
+                } else if (isAlarm && currentCard.classList.contains('show-delete')) {
+                    currentCard.classList.remove('show-delete');
+                }
+                
+                if (isCity && diffX < -60 && currentCard.dataset.index > 3) {
+                    currentCard.classList.add('show-delete');
+                    vibrateDevice(10);
+                } else if (isCity && currentCard.classList.contains('show-delete')) {
+                    currentCard.classList.remove('show-delete');
+                }
+            }
+        }
+
+        function handleTouchEnd(e) {
+            currentCard = null;
+            isSwiping = false;
+        }
+
+        document.addEventListener('touchstart', (e) => {
+            if (!e.target.closest('.city-card') && !e.target.closest('.alarm-card')) {
+                document.querySelectorAll('.show-delete').forEach(card => {
+                    card.classList.remove('show-delete');
+                });
+            }
+        });
+
+        // Help Tab
+        function renderHelpTab() {
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <div class="page-content">
+                    <div class="page-header">
+                        <h1>🆘 Ajuda</h1>
+                        <button class="btn-icon" onclick="renderTab('alarm')" title="Voltar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="card help-card" style="background: linear-gradient(135deg, #8B0000 0%, #660000 100%); border-color: #A52A2A;">
+                        <h2 style="font-size: 22px; margin-bottom: 14px; font-weight: 700;">⚠️ Emergência</h2>
+                        <p style="margin-bottom: 18px; line-height: 1.6; font-size: 15px;">
+                            Se você está em perigo imediato:
+                        </p>
+                        <a href="tel:190" class="emergency-btn">
+                            📞 190 - Polícia Militar
+                        </a>
+                        <a href="tel:180" class="emergency-btn">
+                            📞 180 - Central da Mulher
+                        </a>
+                    </div>
+
+                    <div class="card help-card">
+                        <h2 style="font-size: 20px; margin-bottom: 16px; font-weight: 700;">📱 Canais de Apoio</h2>
+                        
+                        <div class="support-item">
+                            <div class="support-item-title">Central 180</div>
+                            <div class="support-item-desc">Atendimento 24h - Ligação gratuita e sigilosa</div>
+                            <a href="tel:180" class="support-link">Ligar agora →</a>
+                        </div>
+
+                        <div class="support-item">
+                            <div class="support-item-title">Delegacia da Mulher</div>
+                            <div class="support-item-desc">Denúncias e proteção legal</div>
+                            <a href="tel:197" class="support-link">197 - Polícia Civil →</a>
+                        </div>
+
+                        <div class="support-item">
+                            <div class="support-item-title">WhatsApp 180</div>
+                            <div class="support-item-desc">Atendimento por mensagem</div>
+                            <a href="https://wa.me/5561996565008" target="_blank" class="support-link">Abrir WhatsApp →</a>
+                        </div>
+                    </div>
+
+                    <div class="card help-card">
+                        <h2 style="font-size: 20px; margin-bottom: 16px; font-weight: 700;">🏠 Casas de Acolhimento</h2>
+                        <p style="line-height: 1.7; color: #d1d1d6; font-size: 15px;">
+                            Oferecem proteção temporária para mulheres em risco e seus filhos. Endereço mantido em sigilo total para sua segurança.
+                        </p>
+                        <div style="margin-top: 14px; padding: 14px; background: rgba(255, 255, 255, 0.03); border-radius: 12px;">
+                            <a href="tel:180" class="support-link" style="font-size: 17px;">Ligue 180 para informações →</a>
+                        </div>
+                    </div>
+
+                    <div class="card help-card">
+                        <h2 style="font-size: 20px; margin-bottom: 16px; font-weight: 700;">📋 Tipos de Violência</h2>
+                        <div style="font-size: 15px; line-height: 2; color: #d1d1d6;">
+                            <div style="margin-bottom: 14px;">
+                                <strong style="color: #FF9F0A; font-size: 16px;">• Física:</strong> Empurrar, bater, chutar, queimar
+                            </div>
+                            <div style="margin-bottom: 14px;">
+                                <strong style="color: #FF9F0A; font-size: 16px;">• Psicológica:</strong> Humilhação, ameaças, intimidação
+                            </div>
+                            <div style="margin-bottom: 14px;">
+                                <strong style="color: #FF9F0A; font-size: 16px;">• Sexual:</strong> Forçar relações íntimas
+                            </div>
+                            <div style="margin-bottom: 14px;">
+                                <strong style="color: #FF9F0A; font-size: 16px;">• Patrimonial:</strong> Controlar dinheiro, destruir objetos
+                            </div>
+                            <div style="margin-bottom: 14px;">
+                                <strong style="color: #FF9F0A; font-size: 16px;">• Moral:</strong> Calúnia, difamação, injúria
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card help-card">
+                        <h2 style="font-size: 20px; margin-bottom: 16px; font-weight: 700;">⚖️ Medidas Protetivas</h2>
+                        <p style="line-height: 1.7; color: #d1d1d6; font-size: 15px; margin-bottom: 14px;">
+                            Você pode solicitar medidas que obrigam o agressor a:
+                        </p>
+                        <ul style="line-height: 2; color: #d1d1d6; font-size: 15px; margin-left: 20px;">
+                            <li>Manter distância de você e familiares</li>
+                            <li>Não entrar em contato</li>
+                            <li>Sair da residência</li>
+                            <li>Pagar pensão alimentícia</li>
+                        </ul>
+                        <div style="margin-top: 14px; padding: 14px; background: rgba(52, 199, 89, 0.1); border-radius: 12px; border: 1px solid rgba(52, 199, 89, 0.2);">
+                            <strong style="color: #34c759; font-size: 16px;">Procure uma Delegacia ou ligue 180</strong>
+                        </div>
+                    </div>
+
+                    <div class="card help-card" style="background: linear-gradient(135deg, #1a3a1a 0%, #0d260d 100%); border-color: #2a5a2a;">
+                        <h2 style="font-size: 20px; margin-bottom: 14px; font-weight: 700;">💚 Você não está sozinha</h2>
+                        <p style="line-height: 1.7; font-size: 16px; color: #d1d1d6;">
+                            A violência <strong>NÃO</strong> é sua culpa. Você merece respeito, segurança e amor. Existem pessoas prontas para ajudar você a recomeçar. Dê o primeiro passo, <strong>sua vida importa.</strong>
+                        </p>
+                    </div>
+
+                    <div style="text-align: center; padding: 32px 20px; color: #666; font-size: 13px; line-height: 1.6;">
+                        <p>Para voltar, toque no ícone no canto superior direito</p>
+                        <p style="margin-top: 10px; color: #8e8e93;">Para acessar novamente: crie um alarme às <strong style="color: #FF9F0A;">01:08</strong></p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Initialize
+        renderTab('world');
+    </script>
+</body>
+</html>
